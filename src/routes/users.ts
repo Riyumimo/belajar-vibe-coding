@@ -26,9 +26,8 @@ export const usersRoute = new Elysia()
       .post(
         "/",
         async ({ body }) => {
-          const [newUser] = await db.insert(users).values(body).$returningId();
-          const created = await db.select().from(users).where(eq(users.id, newUser!.id)).limit(1);
-          return { data: created[0] };
+          const [newUser] = await db.insert(users).values(body).returning();
+          return { data: newUser };
         },
         {
           body: t.Object({
