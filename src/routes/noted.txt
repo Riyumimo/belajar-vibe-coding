@@ -1,0 +1,30 @@
+buatkan issue.md yang mana berisi perencanaaan untuk nanti di implementasikan oelh junior programmer atau ai yang model lebih murah
+
+isi dari planningnya sebagai berikut:
+
+-buatkan auth menggunakan better auth gunakan contex7 untuk referensinya 
+-jangan lupakan validasi untuk authentikasi 
+-ubah database dari mysql ke supabase saja untuk mempermudah maintance berikut adalah prompt untuk connect ke supabase
+   
+    `1. Connection string
+Copy the connection details for your database.
+Details:
+host:db.qvemprybosmmozryavgb.supabase.coport:5432database:postgresuser:postgres
+Code:
+File: Code
+```
+postgresql://postgres:[YOUR-PASSWORD]@db.qvemprybosmmozryavgb.supabase.co:5432/postgres
+```
+
+2. Install Agent Skills (Optional)
+Agent Skills give AI coding tools ready-made instructions, scripts, and resources for working with Supabase more accurately and efficiently.
+Details:
+npx skills add supabase/agent-skills
+Code:
+File: Code
+```
+npx skills add supabase/agent-skills
+````
+
+Structur folder ini adalah mengikuti aturan 
+layered arthitectured 
