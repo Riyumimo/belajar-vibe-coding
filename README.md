@@ -73,8 +73,9 @@ src/
 ├── middleware/
 │   └── auth-guard.ts     # Authentication middleware
 └── routes/
+    ├── auth.ts           # Authentication routes (register, login, session)
     ├── health.ts         # Health check endpoint
-    └── users.ts          # User routes
+    └── users.ts          # User CRUD routes
 ```
 
 ## Architecture
@@ -88,28 +89,101 @@ This project follows a **layered architecture** pattern:
 
 ## Authentication
 
-The application uses Better Auth for authentication with email/password support.
-
-### Protected Routes
-
-Use the `authGuard` middleware to protect routes:
-
-```typescript
-import { authGuard } from './middleware/auth-guard';
-
-app.use('/protected', authGuard(), ({ user }) => {
-  return { message: `Hello, ${user.email}!` };
-});
-```
+The application uses Better Auth for authentication with email/password support. **Passwords are automatically hashed** by Better Auth before being stored in the database.
 
 ### Auth Endpoints
 
-Better Auth provides the following endpoints automatically:
+#### Register User (with password)
+```http
+POST /api/auth/register
+Content-Type: application/json
 
-- `POST /api/auth/sign-up` - Register new user
-- `POST /api/auth/sign-in` - Sign in user
-- `POST /api/auth/sign-out` - Sign out user
-- `GET /api/auth/session` - Get current session
+{
+  "email": "user@example.com",
+  "password": "strongpassword123",
+  "name": "John Doe"
+}
+```
+
+Response (201):
+```json
+{
+  "success": true,
+  "message": "User registered successfully",
+  "data": {
+    "user": {
+      "id": "123456",
+      "email": "user@example.com",
+      "name": "John Doe"
+    }
+  }
+}
+```
+
+#### Login (with password)
+```http
+POST /api/auth/login
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "strongpassword123",
+  "rememberMe": false
+}
+```
+
+Response (200):
+```json
+{
+  "success": true,
+  "message": "Logged in successfully",
+  "data": {
+    "user": {
+      "id": "123456",
+      "email": "user@example.com",
+      "name": "John Doe"
+    }
+  }
+}
+```
+
+#### Get Current Session (Protected)
+```http
+GET /api/auth/me
+```
+
+Response (200):
+```json
+{
+  "success": true,
+  "data": {
+    "user": {
+      "id": "123456",
+      "email": "user@example.com",
+      "name": "John Doe",
+      "emailVerified": false,
+      "createdAt": "2026-04-02T12:00:00.000Z"
+    },
+    "session": {
+      "id": "session-id",
+      "expiresAt": "2026-04-09T12:00:00.000Z"
+    }
+  }
+}
+```
+
+### Better Auth Default Endpoints
+
+Better Auth also provides these additional endpoints:
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/auth/sign-up` | POST | Alternative registration endpoint |
+| `/api/auth/sign-in` | POST | Alternative login endpoint |
+| `/api/auth/sign-out` | POST | Sign out user |
+| `/api/auth/session` | GET | Get current session |
+| `/api/auth/forget-password` | POST | Request password reset |
+| `/api/auth/reset-password` | POST | Reset password with token |
 
 ## Available Scripts
 
@@ -149,29 +223,42 @@ GET /users
 | id | serial | PRIMARY KEY |
 | name | varchar(255) | NOT NULL |
 | email | varchar(255) | NOT NULL, UNIQUE |
-| bio | text | - |
+| email_verified | boolean | DEFAULT false |
+| image | text | - |
 | created_at | timestamp | DEFAULT NOW(), NOT NULL |
 | updated_at | timestamp | DEFAULT NOW(), NOT NULL |
 
+**Note:** Passwords are stored securely in a separate `account` table managed by Better Auth with automatic hashing.
+
 ## Testing
 
-Test the authentication flow:
+Test the authentication flow with password:
 
-1. **Register a user**:
+1. **Register a user** (with password):
    ```bash
-   curl -X POST http://localhost:3000/api/auth/sign-up \
+   curl -X POST http://localhost:3000/api/auth/register \
      -H "Content-Type: application/json" \
      -d '{"email":"test@example.com","password":"strongpassword123","name":"Test User"}'
    ```
 
-2. **Sign in**:
+2. **Login** (with password):
    ```bash
-   curl -X POST http://localhost:3000/api/auth/sign-in \
+   curl -X POST http://localhost:3000/api/auth/login \
      -H "Content-Type: application/json" \
      -d '{"email":"test@example.com","password":"strongpassword123"}'
    ```
 
-3. **Access protected route** (with session cookie from sign-in)
+3. **Access protected route** (get current session):
+   ```bash
+   curl -X GET http://localhost:3000/api/auth/me \
+     -H "Cookie: better-auth.session_token=YOUR_SESSION_TOKEN"
+   ```
+
+4. **Test password validation**:
+   - Password too short (less than 8 characters): Returns 400 error
+   - Invalid email format: Returns 400 error
+   - Duplicate email: Returns 400 error
+   - Wrong password: Returns 401 error
 
 ## Security Notes
 
